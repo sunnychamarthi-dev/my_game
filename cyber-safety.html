@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyber Safety Training - Senior Mode</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #0b1d39;
+    color: white;
+    text-align: center;
+}
+
+h1 { font-size: 60px; }
+h2 { font-size: 40px; }
+
+.screen { padding: 40px; }
+.hidden { display: none; }
+
+input {
+    font-size: 28px;
+    padding: 15px;
+    width: 60%;
+}
+
+.glow-btn {
+    font-size: 32px;
+    padding: 18px 50px;
+    background: #00cfff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+#story {
+    font-size: 42px;
+    margin-bottom: 20px;
+}
+
+.options button {
+    display: block;
+    width: 85%;
+    margin: 18px auto;
+    padding: 25px;
+    font-size: 34px;
+    border-radius: 15px;
+    background: white;
+    color: black;
+    font-weight: bold;
+}
+
+#timer {
+    font-size: 30px;
+    color: yellow;
+}
+
+#resultScreen {
+    animation: zoom 0.6s ease;
+}
+
+@keyframes zoom {
+    from { transform: scale(0.7); opacity:0; }
+    to { transform: scale(1); opacity:1; }
+}
+
+#chart {
+    width: 320px !important;
+    height: 320px !important;
+    margin: auto;
+}
+
+#popup {
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background: rgba(0,0,0,0.8);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.popupBox {
+    background: white;
+    color: black;
+    padding: 25px;
+    border-radius: 15px;
+    width: 75%;
+    font-size: 26px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen" class="screen">
+    <h1>CYBER SAFETY TRAINING</h1>
+    <input id="playerName" placeholder="Enter Name">
+    <br><br>
+    <button class="glow-btn" onclick="startGame()">START</button>
+</div>
+
+<div id="gameScreen" class="screen hidden">
+    <h2 id="timer">Time: 30</h2>
+    <h2 id="story"></h2>
+    <div class="options" id="options"></div>
+</div>
+
+<div id="resultScreen" class="screen hidden">
+    <h1>TRAINING COMPLETE</h1>
+    <h2 id="scoreText"></h2>
+    <h2 id="badgeText"></h2>
+    <canvas id="chart"></canvas>
+    <br>
+    <button class="glow-btn" onclick="location.reload()">PLAY AGAIN</button>
+</div>
+
+<div id="popup">
+    <div class="popupBox">
+        <p id="popupText"></p>
+        <button onclick="closePopup()" class="glow-btn">OK</button>
+    </div>
+</div>
+
+<script>
+
+let speech = window.speechSynthesis;
+function speak(text){
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.rate = 0.9;
+    speech.speak(msg);
+}
+
+let index = 0;
+let score = 0;
+let timer = 30;
+let interval;
+
+/* ================= FULL 21 QUESTIONS ================= */
+
+const stories = [
+
+/* ===== BASIC SAFETY ===== */
+{ text:"What is phishing?", options:["Game","Fake info theft","Antivirus"], correct:1,
+  explain:"Phishing is stealing personal data using fake messages." },
+
+{ text:"Strong password is?", options:["123456","Name","Mix symbols"], correct:2,
+  explain:"Strong passwords use letters, numbers and symbols." },
+
+{ text:"Why not share OTP?", options:["Public","Account access","Useless"], correct:1,
+  explain:"OTP gives account access. Never share it." },
+
+{ text:"Safe link action?", options:["Click","Ignore/verify","Share"], correct:1,
+  explain:"Always verify links before clicking." },
+
+{ text:"What is 2FA?", options:["Security","Virus","Email"], correct:0,
+  explain:"2FA adds extra security layer for login safety." },
+
+/* ===== SCAMS ===== */
+{ text:"Bank calls asking OTP. What to do?",
+options:["Share OTP","Ask details","Hang up & call bank","Part OTP"], correct:2,
+explain:"Banks never ask OTP." },
+
+{ text:"Lottery email asks fee. What to do?",
+options:["Pay","Give details","Ignore","Reply"], correct:2,
+explain:"Lottery scams ask money illegally." },
+
+{ text:"Grandchild emergency money request?",
+options:["Send","Verify family","Half send","Bank share"], correct:1,
+explain:"Always verify identity." },
+
+{ text:"Fake Microsoft pop-up?",
+options:["Allow","Pay","Close & verify","Share card"], correct:2,
+explain:"Never allow remote access." },
+
+{ text:"Pension advisor asks details?",
+options:["Give","Invest","Verify","Password"], correct:2,
+explain:"Always verify advisors." },
+
+{ text:"Parcel SMS asks payment link?",
+options:["Click","Ignore","Check official site","Card share"], correct:2,
+explain:"Fake delivery links." },
+
+{ text:"Government refund email asks info?",
+options:["Send","Reply","Verify official site","NI share"], correct:2,
+explain:"Government never asks email data." },
+
+{ text:"Job offer asks upfront fee?",
+options:["Pay","Ignore","ID share","Accept"], correct:1,
+explain:"Job scams ask money first." },
+
+{ text:"Friend asks money on WhatsApp?",
+options:["Send","Call first","Ignore","Half send"], correct:1,
+explain:"Account may be hacked." },
+
+{ text:"Urgent account blocked email?",
+options:["Click","Panic login","Check official site","Reply"], correct:2,
+explain:"Urgent emails are scams." },
+
+{ text:"Unknown caller asks PIN?",
+options:["Share","Refuse","Partial","Confirm"], correct:1,
+explain:"PIN must never be shared." },
+
+/* ===== PANIC SCAMS (NEW 5) ===== */
+
+{ text:"Bank says account will freeze in 10 minutes and asks OTP urgently.",
+options:["Share OTP","Hang up & call bank","Ask more info","Give partial OTP"], correct:1,
+explain:"Panic pressure is a scam trick." },
+
+{ text:"Caller says your daughter is arrested and needs bail money now.",
+options:["Send money","Verify with family","Trust caller","Ignore police"], correct:1,
+explain:"Always verify real family first." },
+
+{ text:"Pension stopped message asks urgent login link.",
+options:["Click link","Ignore & verify official site","Enter password","Reply"], correct:1,
+explain:"Urgency messages are scams." },
+
+{ text:"Police officer says transfer money to avoid arrest.",
+options:["Transfer","Refuse & verify police","Give PIN","Follow instructions"], correct:1,
+explain:"Police never ask for money transfer." },
+
+{ text:"Video call bank manager asks OTP and screen share.",
+options:["Share OTP","Stop & call bank","Trust video","Follow steps"], correct:1,
+explain:"Fake video calls are common scams." }
+
+];
+
+function startGame(){
+    index = 0;
+    score = 0;
+
+    document.getElementById("startScreen").classList.add("hidden");
+    document.getElementById("gameScreen").classList.remove("hidden");
+
+    loadQuestion();
+    startTimer();
+}
+
+function startTimer(){
+    timer = 30;
+    clearInterval(interval);
+
+    interval = setInterval(()=>{
+        timer--;
+        document.getElementById("timer").innerText = "Time: " + timer;
+
+        if(timer <= 0){
+            nextQuestion();
+        }
+    },1000);
+}
+
+function nextQuestion(){
+    clearInterval(interval);
+    index++;
+    loadQuestion();
+    startTimer();
+}
+
+function loadQuestion(){
+
+    if(index >= stories.length){
+        showResult();
+        return;
+    }
+
+    let q = stories[index];
+    document.getElementById("story").innerText = q.text;
+    speak(q.text);
+
+    let div = document.getElementById("options");
+    div.innerHTML = "";
+
+    q.options.forEach((opt,i)=>{
+        let b = document.createElement("button");
+        b.innerText = opt;
+        b.onclick = ()=>check(i,b);
+        div.appendChild(b);
+    });
+}
+
+function check(i, btn){
+
+    let q = stories[index];
+    let buttons = document.querySelectorAll(".options button");
+
+    buttons.forEach(b => b.disabled = true);
+
+    if(i === q.correct){
+        score++;
+        btn.style.background = "#00ff88";
+    } else {
+        btn.style.background = "red";
+        buttons[q.correct].style.background = "#00ff88";
+        showPopup("❌ Wrong Answer!<br><br>" + q.explain);
+    }
+
+    setTimeout(()=> nextQuestion(), 1500);
+}
+
+function showPopup(msg){
+    document.getElementById("popupText").innerHTML = msg;
+    document.getElementById("popup").style.display = "flex";
+}
+
+function closePopup(){
+    document.getElementById("popup").style.display = "none";
+}
+
+function showResult(){
+
+    document.getElementById("gameScreen").classList.add("hidden");
+    document.getElementById("resultScreen").classList.remove("hidden");
+
+    document.getElementById("scoreText").innerText =
+        "Score: " + score + " / " + stories.length;
+
+    let percent = (score / stories.length) * 100;
+
+    let badge = "";
+    if(percent >= 90) badge = "🏆 GOLD";
+    else if(percent >= 70) badge = "🥈 SILVER";
+    else if(percent >= 50) badge = "🥉 BRONZE";
+    else badge = "❌ NEED PRACTICE";
+
+    document.getElementById("badgeText").innerText = badge;
+
+    new Chart(document.getElementById("chart"), {
+        type: "pie",
+        data: {
+            labels: ["Correct","Wrong"],
+            datasets: [{
+                data: [score, stories.length - score],
+                backgroundColor: ["#00ffcc","#ff4444"]
+            }]
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>
